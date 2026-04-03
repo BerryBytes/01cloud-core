@@ -1,0 +1,137 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+
+linters-settings:
+  govet:
+    enable:
+      - shadow
+    settings:
+      shadow:
+        strict: false
+
+  gofmt:
+    simplify: true
+
+  gocyclo:
+    min-complexity: 15
+
+  goconst:
+    min-len: 3
+    min-occurrences: 3
+
+  dupl:
+    threshold: 200
+
+  revive:
+    severity: warning
+    confidence: 0.8
+    rules:
+      - name: indent-error-flow
+      - name: var-naming
+      - name: receiver-naming
+      - name: error-naming
+      - name: time-naming
+      - name: error-return
+      - name: error-strings
+      - name: exported
+      - name: blank-imports
+      - name: context-as-argument
+      - name: dot-imports
+      - name: errorf
+      - name: empty-block
+      - name: superfluous-else
+      - name: unreachable-code
+      - name: redefines-builtin-id
+
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+    exclude-functions:
+      - (io.Closer).Close
+      - (io.ReadCloser).Close
+      - (*database/sql.Rows).Close
+      - (*database/sql.DB).Close
+
+  staticcheck:
+    checks:
+      - all
+
+  gosec:
+    severity: medium
+    confidence: medium
+    excludes:
+      - G104  # Errors not checked - covered by errcheck
+
+  misspell:
+    locale: US
+    ignore-words:
+      - cancelled
+
+  unparam:
+    check-exported: true
+
+issues:
+  exclude-use-default: false
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+  # Fix issues automatically if possible
+  fix: false
+
+  exclude-rules:
+    # Exclude some linters from running on test files
+    - path: _test\.go
+      linters:
+        - gocyclo
+        - errcheck
+        - dupl
+        - gosec
+        - unparam
+
+    # Exclude shadow check for common err variable pattern
+    - text: "shadow: declaration of \"err\""
+      linters:
+        - govet
+
+    # Exclude G404 (weak random) in test files
+    - path: _test\.go
+      text: "G404:"
+      linters:
+        - gosec
+
+  exclude-dirs:
+    - vendor
+    - third_party
+    - testdata
+
+  exclude-files:
+    - ".*_generated\\.go$"
+    - ".*\\.pb\\.go$"
+    - "mock_.*\\.go$"
+    - ".*_mock\\.go$"
+linters:
+#  disable-all: true
+  enable:
+
+
+
+  # Explicitly disable these
+  disable:
+    - lll
+    - funlen
+    - wsl
+    - staticcheck
+    - gosec
+    - ineffassign
+    - errcheck
+    - unused
+    - revive
+    - gocyclo
+    - dupl
+    - unparam
+    - govet
+    - misspell

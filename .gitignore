@@ -1,0 +1,31 @@
+# IDE/editor
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Environment and secrets
+.env
+.env.*
+!.env.sample
+
+# Go build/test artifacts
+bin/
+dist/
+build/
+*.test
+*.out
+cover.out
+coverage/
+
+# Dependencies and vendor cache (if not committed intentionally)
+vendor/
+
+# Logs and local runtime artifacts
+*.log
+tmp/
+data/
+
+# Legacy local test file
+test.go

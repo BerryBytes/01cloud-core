@@ -1,0 +1,72 @@
+name: Bug report
+description: Report a reproducible bug to help us improve 01cloud-core
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a bug report.
+
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: Short description of the problem
+      placeholder: What happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide exact steps
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / error output
+      render: shell
+
+  - type: input
+    id: go_version
+    attributes:
+      label: Go version
+      placeholder: go1.23.x
+
+  - type: input
+    id: k8s_version
+    attributes:
+      label: Kubernetes version
+      placeholder: v1.xx.x
+
+  - type: dropdown
+    id: queue_backend
+    attributes:
+      label: Queue backend
+      options:
+        - pubsub
+        - rabbitmq
+        - not sure
