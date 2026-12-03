@@ -1,0 +1,30 @@
+# Copied next to the packaged chart as <PluginVersion.Url>/values.yaml; the worker reads it as
+# the base values (src/manifest.go GetManifest) and overrides several keys:
+#   replicaCount      <- Environment.Replicas          (src/resources.go setResources)
+#   resources.*       <- Environment.Resource           (src/resources.go setResources)
+#   image.repository  <- Environment.Version["repo"]    (src/manifest.go setImageRepository, template env)
+#   image.tag         <- Environment.Version["tag"]
+#   message           <- Environment.Variables["message"] (replaceMap)
+replicaCount: 1
+
+image:
+  repository: nginxinc/nginx-unprivileged
+  tag: "1.27-alpine"
+  pullPolicy: IfNotPresent
+
+# Rendered into a pod-template annotation and env var so value changes are observable and
+# trigger a rollout on upgrade/rollback.
+message: "default"
+
+# Both requests and limits must be present: the worker writes into resources.requests and
+# resources.limits, and it creates a LimitRange/ResourceQuota that require them.
+resources:
+  requests:
+    cpu: 10m
+    memory: 16Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
+
+service:
+  port: 80

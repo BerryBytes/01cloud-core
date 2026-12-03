@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "e2e-app.fullname" . }}
+  labels:
+    app: {{ include "e2e-app.fullname" . }}
+  annotations:
+    e2e.01cloud.io/message: {{ .Values.message | quote }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "e2e-app.fullname" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "e2e-app.fullname" . }}
+      annotations:
+        e2e.01cloud.io/message: {{ .Values.message | quote }}
+    spec:
+      terminationGracePeriodSeconds: 2
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          env:
+            - name: E2E_MESSAGE
+              value: {{ .Values.message | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 2
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

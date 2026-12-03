@@ -1,0 +1,66 @@
+name: 2. E2E Workflow
+on:
+  pull_request:
+  push:
+    branches:
+      - feature/**
+      - feat/**
+      - fix/**
+      - fixes/**
+      - hotfix/**
+      - refactor/**
+      - enhance/**
+      - test/**
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: End-to-end (kind + RabbitMQ + MongoDB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      KIND_VERSION: v0.30.0
+      E2E_ARTIFACTS_DIR: ${{ github.workspace }}/e2e-artifacts
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          # go.mod pins the toolchain; .tool-versions mirrors it for asdf users.
+          go-version-file: go.mod
+          cache: true
+
+      # All modules, including github.com/berrybytes/01cloud-store, are public: no GOPRIVATE or
+      # token is needed for `go mod download`.
+
+      - name: Install kind
+        run: |
+          curl -fsSLo ./kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+          chmod +x ./kind
+          sudo mv ./kind /usr/local/bin/kind
+          kind version
+
+      # Not required by the suite (it uses the Helm SDK), but handy when debugging a failed run.
+      - uses: azure/setup-helm@v4
+
+      - name: Unit tests (no infrastructure)
+        run: go test ./...
+
+      - name: End-to-end suite
+        run: make e2e
+
+      - name: Upload worker log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-worker-log
+          path: e2e-artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
