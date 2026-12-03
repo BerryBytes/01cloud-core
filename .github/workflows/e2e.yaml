@@ -37,14 +37,8 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # github.com/berrybytes/01cloud-store is fetched as a regular module. If it is (or becomes)
-      # private, uncomment this step and add a read-only token as the GO_MODULES_TOKEN secret.
-      # - name: Configure access to private modules
-      #   env:
-      #     GO_MODULES_TOKEN: ${{ secrets.GO_MODULES_TOKEN }}
-      #   run: |
-      #     go env -w GOPRIVATE=github.com/berrybytes/*
-      #     git config --global url."https://x-access-token:${GO_MODULES_TOKEN}@github.com/berrybytes/".insteadOf "https://github.com/berrybytes/"
+      # All modules, including github.com/berrybytes/01cloud-store, are public: no GOPRIVATE or
+      # token is needed for `go mod download`.
 
       - name: Install kind
         run: |
