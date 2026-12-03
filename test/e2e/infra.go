@@ -288,7 +288,12 @@ func (e *TestEnv) startContainer(ctx context.Context, name, image string, port i
 }
 
 func (e *TestEnv) startRabbit(ctx context.Context) error {
-	port, err := e.startContainer(ctx, e.RabbitName, envOr("E2E_RABBITMQ_IMAGE", "rabbitmq:4-alpine"), 5672)
+	conf, err := filepath.Abs(filepath.Join("testdata", "rabbitmq", "90-e2e.conf"))
+	if err != nil {
+		return err
+	}
+	port, err := e.startContainer(ctx, e.RabbitName, envOr("E2E_RABBITMQ_IMAGE", "rabbitmq:4-alpine"), 5672,
+		"-v", conf+":/etc/rabbitmq/conf.d/90-e2e.conf:ro")
 	if err != nil {
 		return err
 	}
