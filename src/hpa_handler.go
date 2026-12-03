@@ -10,7 +10,7 @@ import (
 
 	"github.com/sirupsen/logrus"
 	vpa1 "k8s.io/api/autoscaling/v1"
-	"k8s.io/api/autoscaling/v2beta2"
+	autoscalingv2 "k8s.io/api/autoscaling/v2"
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -30,7 +30,8 @@ func ScaleVpa(clientset kubernetes.Interface, input *model.Environment) string {
 	var values av1.ContainerControlledValues
 	var mode av1.ContainerScalingMode
 	if input.AutoScaler.VerticalPodAutoScaler.UpdateMode == "Auto" {
-		updateMode = av1.UpdateModeAuto
+		// "Auto" is deprecated upstream and documented as equivalent to "Recreate".
+		updateMode = av1.UpdateModeRecreate
 	} else if input.AutoScaler.VerticalPodAutoScaler.UpdateMode == "Initial" {
 		updateMode = av1.UpdateModeInitial
 	} else {
@@ -153,15 +154,15 @@ func ScaleEnvironment(clientset kubernetes.Interface, input *model.Environment) 
 }
 func ScaleHpa(clientset kubernetes.Interface, input *model.Environment) string {
 	ctx := context.Background()
-	hpa := &v2beta2.HorizontalPodAutoscaler{
+	hpa := &autoscalingv2.HorizontalPodAutoscaler{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: utils.GetDeploymentName(input),
 		},
-		Spec: v2beta2.HorizontalPodAutoscalerSpec{
+		Spec: autoscalingv2.HorizontalPodAutoscalerSpec{
 			MinReplicas: &input.AutoScaler.HorizontalPodAutoScaler.MinReplicas,
 			MaxReplicas: input.AutoScaler.HorizontalPodAutoScaler.MaxReplicas,
 			Metrics:     GetScaleMetrics(input.AutoScaler.HorizontalPodAutoScaler.Metrics),
-			ScaleTargetRef: v2beta2.CrossVersionObjectReference{
+			ScaleTargetRef: autoscalingv2.CrossVersionObjectReference{
 				Kind:       "Deployment",
 				Name:       utils.GetDeploymentName(input),
 				APIVersion: "apps/v1",
@@ -169,7 +170,7 @@ func ScaleHpa(clientset kubernetes.Interface, input *model.Environment) string {
 			Behavior: GetScaleBehaviour(&input.AutoScaler.HorizontalPodAutoScaler),
 		},
 	}
-	_, err := clientset.AutoscalingV2beta2().HorizontalPodAutoscalers(utils.GetNamespace(input)).Get(ctx, utils.GetDeploymentName(input), metav1.GetOptions{})
+	_, err := clientset.AutoscalingV2().HorizontalPodAutoscalers(utils.GetNamespace(input)).Get(ctx, utils.GetDeploymentName(input), metav1.GetOptions{})
 	if err == nil {
 		if !input.AutoScaler.Enabled {
 			message := DeleteEnvironmentHpa(clientset, input)
@@ -179,7 +180,7 @@ func ScaleHpa(clientset kubernetes.Interface, input *model.Environment) string {
 			}
 			return message
 		}
-		_, err = clientset.AutoscalingV2beta2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
+		_, err = clientset.AutoscalingV2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
 			Update(ctx, hpa, metav1.UpdateOptions{})
 		if err != nil {
 			logrus.Error(err)
@@ -190,7 +191,7 @@ func ScaleHpa(clientset kubernetes.Interface, input *model.Environment) string {
 	if !input.AutoScaler.Enabled {
 		return "Already Disabled hpa"
 	}
-	_, err = clientset.AutoscalingV2beta2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
+	_, err = clientset.AutoscalingV2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
 		Create(ctx, hpa, metav1.CreateOptions{})
 	if err != nil {
 		logrus.Error("hpa install error", err)
@@ -244,7 +245,7 @@ func scheduleDeployment(clientset kubernetes.Interface, input *model.Environment
 
 func DeleteEnvironmentHpa(clientset kubernetes.Interface, input *model.Environment) string {
 	ctx := context.Background()
-	err := clientset.AutoscalingV2beta2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
+	err := clientset.AutoscalingV2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
 		Delete(ctx, utils.GetDeploymentName(input), metav1.DeleteOptions{})
 	if err != nil {
 		logrus.Error("Error unable to delete hpa :: ", err)
@@ -262,40 +263,40 @@ func DeleteEnvironmentVpa(vpaclient *vpaclient.Clientset, input *model.Environme
 	return "Vpa deleted"
 }
 
-func GetHpa(clientset kubernetes.Interface, input *model.Environment) (*v2beta2.HorizontalPodAutoscaler, error) {
+func GetHpa(clientset kubernetes.Interface, input *model.Environment) (*autoscalingv2.HorizontalPodAutoscaler, error) {
 	ctx := context.Background()
-	return clientset.AutoscalingV2beta2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
+	return clientset.AutoscalingV2().HorizontalPodAutoscalers(utils.GetNamespace(input)).
 		Get(ctx, utils.GetDeploymentName(input), metav1.GetOptions{})
 }
 
-func GetScaleBehaviour(podScaler *model.HorizontalPodAutoScaler) *v2beta2.HorizontalPodAutoscalerBehavior {
+func GetScaleBehaviour(podScaler *model.HorizontalPodAutoScaler) *autoscalingv2.HorizontalPodAutoscalerBehavior {
 	logrus.Info("podscaler data", podScaler)
 	if podScaler == nil || (podScaler.ScaleUpRule == model.ScalingRules{} || podScaler.ScaleDownRule == model.ScalingRules{}) {
 		logrus.Info("podscaler nil")
 		return nil
 	}
-	hpaUpPolicyType := v2beta2.PercentScalingPolicy
+	hpaUpPolicyType := autoscalingv2.PercentScalingPolicy
 	if podScaler.ScaleUpRule.Type == "Pods" {
-		hpaUpPolicyType = v2beta2.PodsScalingPolicy
+		hpaUpPolicyType = autoscalingv2.PodsScalingPolicy
 	}
 
-	hpaDownPolicyType := v2beta2.PercentScalingPolicy
+	hpaDownPolicyType := autoscalingv2.PercentScalingPolicy
 	if podScaler.ScaleDownRule.Type == "Percent" {
-		hpaUpPolicyType = v2beta2.PodsScalingPolicy
+		hpaUpPolicyType = autoscalingv2.PodsScalingPolicy
 	}
 
-	return &v2beta2.HorizontalPodAutoscalerBehavior{
-		ScaleUp: &v2beta2.HPAScalingRules{
+	return &autoscalingv2.HorizontalPodAutoscalerBehavior{
+		ScaleUp: &autoscalingv2.HPAScalingRules{
 			StabilizationWindowSeconds: &podScaler.ScaleUpRule.AverageTraffic,
-			Policies: []v2beta2.HPAScalingPolicy{{
+			Policies: []autoscalingv2.HPAScalingPolicy{{
 				Type:          hpaUpPolicyType,
 				Value:         podScaler.ScaleUpRule.Value,
 				PeriodSeconds: podScaler.ScaleUpRule.TimeInterval,
 			}},
 		},
-		ScaleDown: &v2beta2.HPAScalingRules{
+		ScaleDown: &autoscalingv2.HPAScalingRules{
 			StabilizationWindowSeconds: &podScaler.ScaleDownRule.AverageTraffic,
-			Policies: []v2beta2.HPAScalingPolicy{{
+			Policies: []autoscalingv2.HPAScalingPolicy{{
 				Type:          hpaDownPolicyType,
 				Value:         podScaler.ScaleDownRule.Value,
 				PeriodSeconds: podScaler.ScaleDownRule.TimeInterval,
@@ -304,16 +305,16 @@ func GetScaleBehaviour(podScaler *model.HorizontalPodAutoScaler) *v2beta2.Horizo
 	}
 }
 
-func GetScaleMetrics(metrics []model.ScaleMetric) []v2beta2.MetricSpec {
-	var resourceMetrics []v2beta2.MetricSpec
+func GetScaleMetrics(metrics []model.ScaleMetric) []autoscalingv2.MetricSpec {
+	var resourceMetrics []autoscalingv2.MetricSpec
 	for i := range metrics {
 		m := metrics[i]
 		averageUtilization := m.AverageUtilization * 10
-		metric := v2beta2.MetricSpec{
+		metric := autoscalingv2.MetricSpec{
 			Type: "Resource",
-			Resource: &v2beta2.ResourceMetricSource{
+			Resource: &autoscalingv2.ResourceMetricSource{
 				Name: v1.ResourceName(m.Name),
-				Target: v2beta2.MetricTarget{
+				Target: autoscalingv2.MetricTarget{
 					Type:               "Utilization",
 					AverageUtilization: &averageUtilization,
 				},
