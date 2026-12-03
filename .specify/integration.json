@@ -1,15 +1,15 @@
 {
-  "version": "1.4.8.dev0",
-  "integration_state_schema": 1,
+  "default_integration": "claude",
   "installed_integrations": [
     "claude"
   ],
+  "integration": "claude",
   "integration_settings": {
     "claude": {
-      "script": "sh",
-      "invoke_separator": "-"
+      "invoke_separator": "-",
+      "script": "sh"
     }
   },
-  "integration": "claude",
-  "default_integration": "claude"
+  "integration_state_schema": 1,
+  "version": "1.4.8.dev0"
 }
