@@ -63,11 +63,11 @@ vuln:
 
 .PHONY: lint
 lint:
-	@docker build . --ssh default --target lint
+	@docker build . --target lint
 
 .PHONY: test
 test:
-	@docker build . --ssh default --target test
+	@docker build . --target test
 
 
 .PHONY: prepare
@@ -130,5 +130,5 @@ nuke:
 
 build:
 	@echo ">> building $(REPOSITORY)/$(NAME):$(HASH)"
-	@docker build --ssh default -t "$(REPOSITORY)/$(NAME):$(HASH)" .
+	@docker build -t "$(REPOSITORY)/$(NAME):$(HASH)" .
 	#@docker tag "$(REPOSITORY)/$(NAME):$(VERSION)-$(DIRNAME)$(SUFFIX)" "$(REPOSITORY)/$(NAME):$(PARENTDIRNAME)-$(DIRNAME)$(SUFFIX)"

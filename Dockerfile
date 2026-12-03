@@ -7,9 +7,9 @@ FROM golang:${GO_VERSION}-bookworm AS base
 WORKDIR /app
 RUN go version
 COPY go.* ./
-RUN --mount=type=ssh go mod download
+RUN go mod download
 COPY . .
-RUN --mount=type=ssh go mod tidy
+RUN go mod tidy
 
 FROM base AS lint
 ARG GOLANGCI_LINT_VERSION
@@ -22,7 +22,7 @@ RUN go test -v -coverprofile=cover.out ./...
 RUN go tool cover -func=cover.out
 
 FROM base AS builder
-RUN --mount=type=ssh CGO_ENABLED=0 GOOS=linux go build -o main .
+RUN CGO_ENABLED=0 GOOS=linux go build -o main .
 
 FROM alpine AS final
 WORKDIR /app
