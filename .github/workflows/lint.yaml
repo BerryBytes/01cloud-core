@@ -1,5 +1,6 @@
 name: 1. Lint Workflow
 on:
+  pull_request:
   push:
     branches:
       - feature/**
@@ -10,12 +11,59 @@ on:
       - refactor/**
       - enhance/**
       - test/**
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Self-contained: the shared BerryBytes/workflows repo no longer provides lint.yaml.
 jobs:
   lint:
     name: Lint
-    secrets: inherit
-    uses: BerryBytes/workflows/.github/workflows/lint.yaml@main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: go mod tidy is clean
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l $(git ls-files '*.go'))
+          if [ -n "$unformatted" ]; then echo "Not gofmt-ed:"; echo "$unformatted"; exit 1; fi
+
+      - name: go vet
+        run: go vet ./... && go vet -tags e2e ./test/e2e/...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          # Keep in sync with GOLANGCI_LINT_VERSION in the Dockerfile.
+          version: v2.15.0
+
   test:
-    name: Test
-    secrets: inherit
-    uses: BerryBytes/workflows/.github/workflows/lint.yaml@main
+    name: Build & unit test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build
+        run: go build ./...
+
+      - name: Unit tests
+        run: go test -race ./...

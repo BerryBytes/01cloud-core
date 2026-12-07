@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "e2e-app.fullname" . }}
+  labels:
+    app: {{ include "e2e-app.fullname" . }}
+spec:
+  selector:
+    app: {{ include "e2e-app.fullname" . }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

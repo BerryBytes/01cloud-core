@@ -1,0 +1,6 @@
+apiVersion: v2
+name: e2e-app
+description: Minimal chart used by the 01cloud-core end-to-end suite (Deployment + Service).
+type: application
+version: 0.1.0
+appVersion: "1.27"

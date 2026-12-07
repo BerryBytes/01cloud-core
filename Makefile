@@ -16,6 +16,9 @@ help:
 	@echo ""
 	@echo "    make qa          : Run all the tests"
 	@echo "    make unit-test        : Run the unit tests"
+	@echo "    make e2e         : Run the end-to-end suite (kind + RabbitMQ + MongoDB; needs docker, kind)"
+	@echo "    make e2e-keep    : Same as e2e but leave the infrastructure up for debugging (E2E_KEEP=1)"
+	@echo "    make vuln        : Scan dependencies for known vulnerabilities (govulncheck)"
 	@echo ""
 	@echo "    make format      : Format the source code"
 	@echo "    make fmtcheck    : Check if the source code has been formatted"
@@ -38,13 +41,33 @@ unit-test-coverage:
 	--output coverage/
 	cat coverage/cover.out
 
+# End-to-end suite: creates a throwaway kind cluster and RabbitMQ/MongoDB containers, builds
+# and runs the worker, drives it through queue messages, then tears everything down.
+E2E_TIMEOUT ?= 25m
+E2E_RUN     ?=
+E2E_FLAGS   := -tags e2e -v -count=1 -timeout $(E2E_TIMEOUT) $(if $(E2E_RUN),-run '$(E2E_RUN)')
+
+.PHONY: e2e
+e2e:
+	go test $(E2E_FLAGS) ./test/e2e/...
+
+.PHONY: e2e-keep
+e2e-keep:
+	E2E_KEEP=1 go test $(E2E_FLAGS) ./test/e2e/...
+
+GOVULNCHECK_VERSION ?= latest
+
+.PHONY: vuln
+vuln:
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
+
 .PHONY: lint
 lint:
-	@docker build . --ssh default --target lint
+	@docker build . --target lint
 
 .PHONY: test
 test:
-	@docker build . --ssh default --target test
+	@docker build . --target test
 
 
 .PHONY: prepare
@@ -107,5 +130,5 @@ nuke:
 
 build:
 	@echo ">> building $(REPOSITORY)/$(NAME):$(HASH)"
-	@docker build --ssh default -t "$(REPOSITORY)/$(NAME):$(HASH)" .
+	@docker build -t "$(REPOSITORY)/$(NAME):$(HASH)" .
 	#@docker tag "$(REPOSITORY)/$(NAME):$(VERSION)-$(DIRNAME)$(SUFFIX)" "$(REPOSITORY)/$(NAME):$(PARENTDIRNAME)-$(DIRNAME)$(SUFFIX)"
