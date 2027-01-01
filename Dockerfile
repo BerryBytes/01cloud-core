@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG GO_VERSION=1.27.4
+ARG GO_VERSION=1.27.5
 ARG GOLANGCI_LINT_VERSION=v2.15.0
 
 FROM golang:${GO_VERSION}-bookworm AS base
